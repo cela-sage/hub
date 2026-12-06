@@ -1,24 +1,36 @@
 {
   "name": "@cela/hub",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Cloudflare for a Nuxt app: the database, the bucket, typed media files and the wrangler scripts.",
   "type": "module",
   "packageManager": "pnpm@12.21.0",
   "bin": {
-    "hub": "./bin/hub.mjs"
+    "hub": "./dist/cli.js"
   },
   "exports": {
     ".": {
       "types": "./module.ts",
-      "default": "./module.mjs"
+      "default": "./dist/module.js"
     },
     "./app/*": "./app/*.ts",
     "./server/*": "./server/*.ts",
     "./package.json": "./package.json"
   },
+  "files": [
+    "app",
+    "dist",
+    "media",
+    "server",
+    "cli.ts",
+    "module.ts",
+    "wrangler.ts"
+  ],
+  "scripts": {
+    "build": "node scripts/build.ts",
+    "prepack": "node scripts/build.ts"
+  },
   "dependencies": {
-    "@cloudflare/workers-types": "^5.20261203.1",
-    "jiti": "^2.7.0"
+    "@cloudflare/workers-types": "^5.20261203.1"
   },
   "peerDependencies": {
     "drizzle-orm": ">=1.0.0-rc.5",

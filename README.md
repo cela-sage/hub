@@ -9,7 +9,7 @@ has run on Nitro 2 yet.
 ## Install
 
 ```sh
-pnpm add github:cela-sage/hub#v0.1.1
+pnpm add https://github.com/cela-sage/hub/releases/download/v0.2.0/cela-hub-0.2.0.tgz
 ```
 
 ```ts
@@ -82,7 +82,7 @@ The command needs `wrangler` on `PATH`, which `pnpm run` and `pnpm exec` give it
 the app:
 
 ```yaml
-- run: pnpm --package="github:cela-sage/hub#v0.1.1" --package=wrangler dlx hub media --bucket my-files
+- run: pnpm --package="https://github.com/cela-sage/hub/releases/download/v0.2.0/cela-hub-0.2.0.tgz" --package=wrangler dlx hub media --bucket my-files
   env:
     CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -100,9 +100,11 @@ Sync before a deploy, so a page never goes live ahead of its files.
 | `app/media.ts` | `media()` |
 | `media/scan.ts`, `media/sync.ts` | The folder's files with their hashes, and the sync |
 | `cli.ts`, `wrangler.ts` | The `hub` command, and the one place that runs wrangler |
-| `module.mjs`, `bin/hub.mjs` | The two loaders, three lines each |
+| `scripts/build.ts`, `.github/workflows/release.yml` | The build, and the job that publishes a tag as a release |
 
-Everything is TypeScript. Node does not strip types from a file under `node_modules`, so the package's entry and
-its command are two loaders that do nothing but hand over to the TypeScript through `jiti`.
+Everything in the repository is TypeScript. Node does not strip types from a file under `node_modules`, so
+`pnpm pack` first compiles the files that Node loads, the module and the command, into `dist/`, which is never
+committed. The files under `app/` and `server/` ship as they are, because the app's bundler compiles them.
 
-To release, tag the commit, and move the tag in the app's `package.json`.
+To release, set the version in `package.json`, tag the commit `v` plus that version and push the tag. The Release
+workflow packs the library and attaches it to a GitHub release, and an app installs that file.
