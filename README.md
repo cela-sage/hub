@@ -9,7 +9,7 @@ has run on Nitro 2 yet.
 ## Install
 
 ```sh
-pnpm add github:cela-sage/hub#v0.1.0
+pnpm add github:cela-sage/hub#v0.1.1
 ```
 
 ```ts
@@ -82,7 +82,7 @@ The command needs `wrangler` on `PATH`, which `pnpm run` and `pnpm exec` give it
 the app:
 
 ```yaml
-- run: pnpm --package="github:cela-sage/hub#v0.1.0" --package=wrangler dlx hub media --bucket my-files
+- run: pnpm --package="github:cela-sage/hub#v0.1.1" --package=wrangler dlx hub media --bucket my-files
   env:
     CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -94,14 +94,15 @@ Sync before a deploy, so a page never goes live ahead of its files.
 
 | File | What it does |
 | --- | --- |
-| `module.mjs`, `module.d.mts` | The Nuxt module and the types of its options |
+| `module.ts` | The Nuxt module and the types of its options |
 | `server/bindings.ts` | Reads the bindings off a Nitro 3 or a Nitro 2 event |
 | `server/database.ts`, `server/bucket.ts` | The Drizzle client, and serving an object of the bucket |
 | `app/media.ts` | `media()` |
-| `media/scan.mjs`, `media/sync.mjs` | The folder's files with their hashes, and the sync |
-| `cli.mjs`, `wrangler.mjs` | The `hub` command, and the one place that runs wrangler |
+| `media/scan.ts`, `media/sync.ts` | The folder's files with their hashes, and the sync |
+| `cli.ts`, `wrangler.ts` | The `hub` command, and the one place that runs wrangler |
+| `module.mjs`, `bin/hub.mjs` | The two loaders, three lines each |
 
-The files that Node loads are JavaScript, because Node does not strip types from a file under `node_modules`. The
-files that the app's bundler compiles are TypeScript.
+Everything is TypeScript. Node does not strip types from a file under `node_modules`, so the package's entry and
+its command are two loaders that do nothing but hand over to the TypeScript through `jiti`.
 
 To release, tag the commit, and move the tag in the app's `package.json`.

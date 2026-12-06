@@ -1,27 +1,40 @@
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { wrangler } from '../wrangler.mjs'
-import { scanMedia } from './scan.mjs'
+import { wrangler } from '../wrangler.ts'
+import { scanMedia } from './scan.ts'
+
+export interface MediaSync {
+  bucket: string
+  folder: string
+  local: boolean
+  prefix: string
+}
+
+export interface MediaSynced {
+  changed: string[]
+  gone: string[]
+  total: number
+}
 
 const MANIFEST = '.manifest.json'
 
-const isManifest = (value) =>
+const isManifest = (value: unknown): value is Record<string, string> =>
   typeof value === 'object' && !!value && Object.values(value).every((hash) => typeof hash === 'string')
 
-export const syncMedia = ({ bucket, folder, local, prefix }) => {
+export const syncMedia = ({ bucket, folder, local, prefix }: MediaSync): MediaSynced => {
   const manifest = path.join(mkdtempSync(path.join(tmpdir(), 'hub-media-')), MANIFEST)
-  const object = (verb, name, ...rest) =>
+  const object = (verb: 'delete' | 'get' | 'put', name: string, ...rest: string[]): string =>
     wrangler(['r2', 'object', verb, `${bucket}/${prefix}/${name}`, ...rest, local ? '--local' : '--remote'])
 
   // Wrangler cannot list a bucket, so each sync leaves a manifest of what it published for the next one.
-  const published = () => {
+  const published = (): Record<string, string> => {
     try {
       object('get', MANIFEST, '--file', manifest)
     } catch {
       return {}
     }
-    const found = JSON.parse(readFileSync(manifest, 'utf8'))
+    const found: unknown = JSON.parse(readFileSync(manifest, 'utf8'))
     if (!isManifest(found)) throw new Error(`[hub] ${prefix}/${MANIFEST} in ${bucket} is not a map of file to hash.`)
     return found
   }

@@ -1,7 +1,6 @@
-#!/usr/bin/env node
 import path from 'node:path'
 import { parseArgs } from 'node:util'
-import { syncMedia } from './media/sync.mjs'
+import { syncMedia } from './media/sync.ts'
 
 const { positionals, values } = parseArgs({
   allowPositionals: true,

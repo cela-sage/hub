@@ -2,8 +2,8 @@ import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 
-export const scanMedia = (folder) => {
-  const versions = {}
+export const scanMedia = (folder: string): Record<string, string> => {
+  const versions: Record<string, string> = {}
   if (!existsSync(folder)) return versions
 
   const files = readdirSync(folder, { recursive: true, withFileTypes: true })
