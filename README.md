@@ -9,7 +9,7 @@ has run on Nitro 2 yet.
 ## Install
 
 ```sh
-pnpm add https://github.com/cela-sage/hub/releases/download/v0.2.0/cela-hub-0.2.0.tgz
+pnpm add https://github.com/cela-sage/hub/releases/download/v0.2.1/cela-hub-0.2.1.tgz
 ```
 
 ```ts
@@ -82,7 +82,7 @@ The command needs `wrangler` on `PATH`, which `pnpm run` and `pnpm exec` give it
 the app:
 
 ```yaml
-- run: pnpm --package="https://github.com/cela-sage/hub/releases/download/v0.2.0/cela-hub-0.2.0.tgz" --package=wrangler dlx hub media --bucket my-files
+- run: pnpm --package="https://github.com/cela-sage/hub/releases/download/v0.2.1/cela-hub-0.2.1.tgz" --package=wrangler dlx hub media --bucket my-files
   env:
     CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

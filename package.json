@@ -1,6 +1,6 @@
 {
   "name": "@cela/hub",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Cloudflare for a Nuxt app: the database, the bucket, typed media files and the wrangler scripts.",
   "type": "module",
   "packageManager": "pnpm@12.21.0",
