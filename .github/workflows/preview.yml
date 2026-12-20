@@ -1,0 +1,58 @@
+name: Preview
+
+on:
+  workflow_call:
+    inputs:
+      build:
+        description: The command that builds the Worker after pnpm install, such as pnpm build
+        type: string
+        required: true
+      title:
+        description: What the pull request's comment calls the Preview, such as Storybook
+        type: string
+        default: Preview
+    secrets:
+      CLOUDFLARE_ACCOUNT_ID:
+        description: Only needed when the token reaches more than one account
+        required: false
+      CLOUDFLARE_API_TOKEN:
+        required: true
+      PREVIEW_ENV_FILE:
+        description: The .env file the build reads, for values the repository does not hold
+        required: false
+
+jobs:
+  preview:
+    name: ${{ github.event.action == 'closed' && 'Remove' || 'Publish' }} the Preview
+    # A fork gets no secrets, so its pull requests are left alone.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write
+    concurrency:
+      group: preview-${{ github.event.pull_request.number }}-${{ inputs.title }}
+      cancel-in-progress: true
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build
+        if: github.event.action != 'closed'
+        run: |
+          if [ -n "$PREVIEW_ENV_FILE" ]; then printf '%s\n' "$PREVIEW_ENV_FILE" > .env; fi
+          ${{ inputs.build }}
+        env:
+          PREVIEW_ENV_FILE: ${{ secrets.PREVIEW_ENV_FILE }}
+      - run: pnpm exec hub preview --title "$TITLE"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          TITLE: ${{ inputs.title }}
