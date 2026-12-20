@@ -1,7 +1,8 @@
 # @cela/hub
 
 Cloudflare for a Nuxt app, in one module: the D1 database through Drizzle, an R2 bucket served with partial
-downloads, media files with typed paths, and a command that makes a bucket match a folder.
+downloads, media files with typed paths, a command that makes a bucket match a folder, and a Preview of every pull
+request.
 
 It is built and tested on Nuxt 5 with Nitro 3. The bindings reader also accepts Nitro 2's event, but nothing else
 has run on Nitro 2 yet.
@@ -9,7 +10,7 @@ has run on Nitro 2 yet.
 ## Install
 
 ```sh
-pnpm add https://github.com/cela-sage/hub/releases/download/v0.2.1/cela-hub-0.2.1.tgz
+pnpm add https://github.com/cela-sage/hub/releases/download/v0.3.0/cela-hub-0.3.0.tgz
 ```
 
 ```ts
@@ -82,13 +83,69 @@ The command needs `wrangler` on `PATH`, which `pnpm run` and `pnpm exec` give it
 the app:
 
 ```yaml
-- run: pnpm --package="https://github.com/cela-sage/hub/releases/download/v0.2.1/cela-hub-0.2.1.tgz" --package=wrangler dlx hub media --bucket my-files
+- run: pnpm --package="https://github.com/cela-sage/hub/releases/download/v0.3.0/cela-hub-0.3.0.tgz" --package=wrangler dlx hub media --bucket my-files
   env:
     CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
 ```
 
 Sync before a deploy, so a page never goes live ahead of its files.
+
+## Pull request Previews
+
+Every pull request can get its own copy of the Worker, a Cloudflare Preview at an address of its own, linked from a
+comment on the pull request. Each push publishes the new commit's Preview and deletes the one before, and closing the
+pull request deletes the last, so a pull request has one live Preview and the comment always links it.
+
+A reusable workflow does all of it. In the app's repository, as `.github/workflows/preview.yml`:
+
+```yaml
+name: Preview
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  preview:
+    uses: cela-sage/hub/.github/workflows/preview.yml@v0.3.0
+    with:
+      build: pnpm build
+      title: Preview
+    secrets: inherit
+```
+
+The workflow installs the app, runs `build`, then runs `hub preview`, so the app needs `@cela/hub` at the version of
+the workflow's tag, and `wrangler`, among its dependencies. The repository needs the secrets `CLOUDFLARE_ACCOUNT_ID`
+and `CLOUDFLARE_API_TOKEN`, the token with *Workers Scripts: Edit*, and *Workers Routes: Edit* on the zone for a
+Preview on a custom domain. `PREVIEW_ENV_FILE`, when set, is written to `.env` before the build, for a value the build
+reads that the repository does not hold. A pull request from a fork gets no secrets, so it gets no Preview.
+
+A Preview takes nothing from production, so the Worker's wrangler configuration says where Previews answer and what
+they bind to:
+
+```jsonc
+{
+  "routes": [{ "pattern": "app.example.com", "custom_domain": true, "previews_enabled": true }],
+  "preview_urls": false,
+  "previews": {
+    "d1_databases": [{ "binding": "DB", "database_name": "app-preview", "database_id": "<id>" }],
+  },
+}
+```
+
+A Preview is named after its commit's short hash, so the Preview of `abc1234` answers at `abc1234.app.example.com`.
+Cloudflare turns `previews_enabled` on when production deploys that configuration, and Previews published before then
+have no address there. A database bound to Previews needs the app's migrations too: set the top-level binding's
+`preview_database_id` to the same database, and add `wrangler d1 migrations apply <name> --remote --preview` to
+`build`.
+
+`hub preview` reads the pull request from the GitHub Actions event, so it runs in a workflow and nowhere else.
+`--title` names the Preview in the comment, and two Workers in one repository keep a comment each by their titles.
 
 ## Where things are
 
@@ -99,7 +156,9 @@ Sync before a deploy, so a page never goes live ahead of its files.
 | `server/database.ts`, `server/bucket.ts` | The Drizzle client, and serving an object of the bucket |
 | `app/media.ts` | `media()` |
 | `media/scan.ts`, `media/sync.ts` | The folder's files with their hashes, and the sync |
+| `preview/github.ts`, `preview/worker.ts`, `preview/sync.ts` | The pull request's event and comment, the Worker's Previews, and the step that keeps one Preview per pull request |
 | `cli.ts`, `wrangler.ts` | The `hub` command, and the one place that runs wrangler |
+| `.github/workflows/preview.yml` | The reusable workflow that publishes and removes a pull request's Preview |
 | `scripts/build.ts`, `.github/workflows/release.yml` | The build, and the job that publishes a tag as a release |
 
 Everything in the repository is TypeScript. Node does not strip types from a file under `node_modules`, so
