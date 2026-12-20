@@ -120,10 +120,22 @@ jobs:
 ```
 
 The workflow installs the app, runs `build`, then runs `hub preview`, so the app needs `@cela/hub` at the version of
-the workflow's tag, and `wrangler`, among its dependencies. The repository needs the secrets `CLOUDFLARE_ACCOUNT_ID`
-and `CLOUDFLARE_API_TOKEN`, the token with *Workers Scripts: Edit*, and *Workers Routes: Edit* on the zone for a
-Preview on a custom domain. `PREVIEW_ENV_FILE`, when set, is written to `.env` before the build, for a value the build
-reads that the repository does not hold. A pull request from a fork gets no secrets, so it gets no Preview.
+the workflow's tag, and `wrangler`, among its dependencies. A pull request from a fork gets no secrets, so it gets no
+Preview.
+
+The repository's secrets come from one command, run in the app's checkout:
+
+```sh
+hub secrets
+```
+
+It sends `CLOUDFLARE_API_TOKEN` from the shell, and the checkout's `.env` as `PREVIEW_ENV_FILE`, which the workflow
+writes back to `.env` before the build, so a Preview builds with the values the local build reads. It needs `gh`,
+signed in, and `--repo` names another repository than the checkout's. One Cloudflare token serves every repository,
+so it is made once and kept in the shell: *Workers Scripts: Edit* and *D1: Edit* on the account, and *Workers Routes:
+Edit* on the zone of a custom domain. When it needs another permission, edit the token in Cloudflare: its value stays
+the same, so no repository needs it again. Wrangler finds the account from the token, and `CLOUDFLARE_ACCOUNT_ID`,
+sent too when the shell has it, is needed only for a token that reaches more than one account.
 
 A Preview takes nothing from production, so the Worker's wrangler configuration says where Previews answer and what
 they bind to:
@@ -157,6 +169,7 @@ have no address there. A database bound to Previews needs the app's migrations t
 | `app/media.ts` | `media()` |
 | `media/scan.ts`, `media/sync.ts` | The folder's files with their hashes, and the sync |
 | `preview/github.ts`, `preview/worker.ts`, `preview/sync.ts` | The pull request's event and comment, the Worker's Previews, and the step that keeps one Preview per pull request |
+| `preview/secrets.ts` | `hub secrets`, which sends a repository the token and the `.env` that its Previews need |
 | `cli.ts`, `wrangler.ts` | The `hub` command, and the one place that runs wrangler |
 | `.github/workflows/preview.yml` | The reusable workflow that publishes and removes a pull request's Preview |
 | `scripts/build.ts`, `.github/workflows/release.yml` | The build, and the job that publishes a tag as a release |

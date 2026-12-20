@@ -13,7 +13,8 @@ on:
         default: Preview
     secrets:
       CLOUDFLARE_ACCOUNT_ID:
-        required: true
+        description: Only needed when the token reaches more than one account
+        required: false
       CLOUDFLARE_API_TOKEN:
         required: true
       PREVIEW_ENV_FILE:
