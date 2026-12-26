@@ -1,5 +1,6 @@
 import type { R2Bucket, Headers as WorkersHeaders } from '@cloudflare/workers-types'
-import { bindingsOf, headersOf, pathOf, type HubEvent } from './bindings.ts'
+import { addressOf, bindingsOf, headersOf, type HubEvent } from './bindings.ts'
+import { serveNearby } from './nearby.ts'
 
 export interface ServeOptions {
   cacheControl?: string
@@ -84,13 +85,15 @@ const serve = (
   options?: ServeOptions,
 ): Promise<Response | undefined> => answer(find(event, binding), key, headersOf(event), options)
 
-// A media address carries its file's content hash, so the answer never needs a recheck.
+// `v` carries the file's content hash, so only an address that has it can keep its copy for a year near visitors.
 const media = async (event: HubEvent, { binding, prefix, route }: MediaRoute): Promise<Response> => {
-  const name = decodeURIComponent(pathOf(event).slice(route.length + 1))
-  const found =
-    name && !name.includes('..')
-      ? await serve(event, binding, `${prefix}/${name}`, { cacheControl: IMMUTABLE })
-      : undefined
+  const { href, pathname, searchParams } = addressOf(event)
+  const name = decodeURIComponent(pathname.slice(route.length + 1))
+  if (!name || name.includes('..')) return new Response('Not found.', { status: 404 })
+
+  const read = (asked: Headers): Promise<Response | undefined> =>
+    answer(find(event, binding), `${prefix}/${name}`, asked, { cacheControl: IMMUTABLE })
+  const found = searchParams.has('v') ? await serveNearby(event, href, read) : await read(headersOf(event))
   return found ?? new Response('Not found.', { status: 404 })
 }
 
