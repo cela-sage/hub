@@ -176,11 +176,14 @@ have no address there. A database bound to Previews needs the app's migrations t
 | `preview/secrets.ts` | `hub secrets`, which sends a repository the token and the `.env` that its Previews need |
 | `cli.ts`, `wrangler.ts` | The `hub` command, and the one place that runs wrangler |
 | `.github/workflows/preview.yml` | The reusable workflow that publishes and removes a pull request's Preview |
-| `scripts/build.ts`, `.github/workflows/release.yml` | The build, and the job that publishes a tag as a release |
+| `scripts/build.ts` | The build |
+| `scripts/release.ts`, `.github/workflows/release.yml` | The job that publishes a new version, and the check of what a pull request would publish |
 
 Everything in the repository is TypeScript. Node does not strip types from a file under `node_modules`, so
 `pnpm pack` first compiles the files that Node loads, the module and the command, into `dist/`, which is never
 committed. The files under `app/` and `server/` ship as they are, because the app's bundler compiles them.
 
-To release, set the version in `package.json`, tag the commit `v` plus that version and push the tag. The Release
-workflow packs the library and attaches it to a GitHub release, and an app installs that file.
+A merge into `main` with a new version in `package.json` publishes it: the Release workflow packs the library, tags the
+commit and attaches the package to a GitHub release, and an app installs that file. A pull request that changes what the
+library ships and keeps a version that is already out gets a red check, and one that changes only the rest publishes
+nothing.
