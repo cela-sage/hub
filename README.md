@@ -10,7 +10,7 @@ has run on Nitro 2 yet.
 ## Install
 
 ```sh
-pnpm add https://github.com/cela-sage/hub/releases/download/v0.3.0/cela-hub-0.3.0.tgz
+pnpm add https://github.com/cela-sage/hub/releases/download/v0.4.0/cela-hub-0.4.0.tgz
 ```
 
 ```ts
@@ -63,8 +63,11 @@ The defaults are the folder `media/`, the prefix `media` and the route `/media`.
 typecheck, and the address carries the file's content hash, so a changed file never meets an old cached copy.
 
 In development the folder itself is served at the route. In production the module adds the route to the Worker and
-serves the bucket there. `NUXT_PUBLIC_HUB_MEDIA_BASE` moves the address, for a deploy whose files live on another
-host.
+serves the bucket there. The first visitor near a Cloudflare location gets the file from the bucket, and everyone after
+them gets a copy that Cloudflare keeps in that location, whole or in parts. The response header `cf-cache-status: HIT`
+tells the copy from the bucket. An address without the hash always comes from the bucket.
+
+`NUXT_PUBLIC_HUB_MEDIA_BASE` moves the address, for a deploy whose files live on another host.
 
 ## Syncing the bucket
 
@@ -83,7 +86,7 @@ The command needs `wrangler` on `PATH`, which `pnpm run` and `pnpm exec` give it
 the app:
 
 ```yaml
-- run: pnpm --package="https://github.com/cela-sage/hub/releases/download/v0.3.0/cela-hub-0.3.0.tgz" --package=wrangler dlx hub media --bucket my-files
+- run: pnpm --package="https://github.com/cela-sage/hub/releases/download/v0.4.0/cela-hub-0.4.0.tgz" --package=wrangler dlx hub media --bucket my-files
   env:
     CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -112,7 +115,7 @@ permissions:
 
 jobs:
   preview:
-    uses: cela-sage/hub/.github/workflows/preview.yml@v0.3.0
+    uses: cela-sage/hub/.github/workflows/preview.yml@v0.4.0
     with:
       build: pnpm build
       title: Preview
@@ -166,6 +169,7 @@ have no address there. A database bound to Previews needs the app's migrations t
 | `module.ts` | The Nuxt module and the types of its options |
 | `server/bindings.ts` | Reads the bindings off a Nitro 3 or a Nitro 2 event |
 | `server/database.ts`, `server/bucket.ts` | The Drizzle client, and serving an object of the bucket |
+| `server/nearby.ts` | Keeps a copy of a media file in Cloudflare's cache, near its visitors |
 | `app/media.ts` | `media()` |
 | `media/scan.ts`, `media/sync.ts` | The folder's files with their hashes, and the sync |
 | `preview/github.ts`, `preview/worker.ts`, `preview/sync.ts` | The pull request's event and comment, the Worker's Previews, and the step that keeps one Preview per pull request |
